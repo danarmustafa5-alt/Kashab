@@ -1,0 +1,1782 @@
+
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مارکێتی کاشابە - سیستەمی کاشێر و کۆگا</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Vazirmatn -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Vazirmatn', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Vazirmatn', system-ui, sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .fade-in {
+            animation: fadeIn 0.18s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulseSoft {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.45; }
+        }
+        .pulse-dot {
+            animation: pulseSoft 1.8s infinite;
+        }
+
+        /* 80mm Thermal Receipt Print Stylesheet */
+        @media print {
+            @page {
+                size: 80mm auto;
+                margin: 0;
+            }
+            body * {
+                visibility: hidden !important;
+            }
+            #receipt-print-area, #receipt-print-area * {
+                visibility: visible !important;
+            }
+            #receipt-print-area {
+                position: fixed !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 80mm !important;
+                max-width: 80mm !important;
+                padding: 4mm !important;
+                margin: 0 !important;
+                background: #ffffff !important;
+                color: #000000 !important;
+                box-shadow: none !important;
+                border: none !important;
+                font-size: 11px !important;
+                z-index: 99999 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden select-none sm:select-auto">
+
+    <!-- ==================== TOP HEADER ==================== -->
+    <header class="no-print bg-slate-900 text-white border-b border-slate-800 shrink-0 z-30 shadow-md">
+        <div class="px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand & Logo -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shrink-0">
+                    <!-- Market Logo SVG -->
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9l1.5-5h15L21 9M3 9h18M3 9v10a2 2 0 002 2h14a2 2 0 002-2V9M9 21V13h6v8"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="header-market-name" class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">مارکێتی کاشابە</h1>
+                    <p id="live-clock" class="text-[11px] text-slate-400 tabular-nums mt-0.5">--/--/---- | --:--:--</p>
+                </div>
+            </div>
+
+            <!-- Right Status & Controls -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Barcode Scanner Ready Badge + Help -->
+                <div class="hidden md:flex items-center gap-1.5 bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl text-xs">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+                    <span class="text-emerald-300 font-semibold">سکانەری بارکۆد ئامادەیە</span>
+                    <button onclick="openScannerHelpModal()" title="چۆنیەتی بەستنەوەی سکانەر" class="mr-1 text-slate-400 hover:text-white transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </button>
+                </div>
+
+                <!-- Sound Toggle -->
+                <button onclick="toggleSound()" id="btn-sound-toggle" title="دەنگی سکانەر" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-400 transition-colors">
+                    <svg id="icon-sound-on" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 010 7.07"/><path d="M19.07 4.93a10 10 0 010 14.14"/></svg>
+                    <svg id="icon-sound-off" class="w-5 h-5 hidden text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+                </button>
+
+                <!-- Notification Bell -->
+                <button onclick="switchTab('alerts')" title="ئاگادارکردنەوەکان" class="relative p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                    <span id="header-alert-badge" class="hidden absolute -top-1.5 -left-1.5 min-w-[20px] h-5 px-1 rounded-full bg-rose-600 text-white text-[11px] font-extrabold flex items-center justify-center shadow tabular-nums">0</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="px-3 sm:px-5 pb-2 flex items-center gap-1.5 overflow-x-auto">
+            <button onclick="switchTab('pos')" id="tab-pos" class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                <span>کاشێر (فرۆشتن)</span>
+            </button>
+            <button onclick="switchTab('inventory')" id="tab-inventory" class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                <span>کۆگا و کاڵاکان</span>
+            </button>
+            <button onclick="switchTab('alerts')" id="tab-alerts" class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <span>ئاگادارکردنەوەکان</span>
+                <span id="tab-alert-count" class="hidden bg-rose-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full tabular-nums">0</span>
+            </button>
+            <button onclick="switchTab('reports')" id="tab-reports" class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                <span>ڕاپۆرت و قازانج</span>
+            </button>
+            <button onclick="switchTab('settings')" id="tab-settings" class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                <span>ڕێکخستن و پاشەکەوت</span>
+            </button>
+        </nav>
+    </header>
+
+    <!-- ==================== MAIN CONTENT AREA ==================== -->
+    <main class="no-print flex-1 flex flex-col min-h-0 overflow-hidden">
+
+        <!-- ==================== TAB 1: POS (کاشێر) ==================== -->
+        <section id="view-pos" class="view-panel flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+            <!-- Products Side -->
+            <div class="flex-1 flex flex-col min-w-0 min-h-0 bg-slate-100">
+                <!-- Dismissible Critical Alert Banner -->
+                <div id="pos-alert-banner" class="hidden bg-rose-50 border-b border-rose-200 px-4 py-2 flex items-center justify-between gap-2 text-xs text-rose-800 shrink-0">
+                    <div class="flex items-center gap-2 font-semibold">
+                        <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        <span id="pos-alert-banner-text">ئاگاداری گرنگ هەیە لە کۆگا!</span>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="switchTab('alerts')" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg font-bold transition-colors">بینینیان</button>
+                        <button onclick="dismissPosBanner()" class="p-1 text-rose-500 hover:text-rose-800">✕</button>
+                    </div>
+                </div>
+
+                <!-- Search & Barcode Input Bar -->
+                <div class="bg-white border-b border-slate-200 p-3 flex flex-wrap items-center gap-2.5 shrink-0">
+                    <div class="relative flex-1 min-w-[220px]">
+                        <svg class="w-5 h-5 text-teal-600 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14M21 5v14"/></svg>
+                        <input id="pos-search" type="text" autocomplete="off"
+                            placeholder="سکانکردنی بارکۆد یان گەڕان بە ناوی کاڵا... (F2)"
+                            class="w-full pr-10 pl-9 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition-all">
+                        <button id="pos-search-clear" onclick="clearPosSearch()" class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1">✕</button>
+                    </div>
+                    <button onclick="openScannerHelpModal()" class="md:hidden px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">سکانەر؟</button>
+                </div>
+
+                <!-- Category Pills -->
+                <div id="pos-categories" class="px-3 py-2.5 flex items-center gap-2 overflow-x-auto bg-slate-100 border-b border-slate-200/80 shrink-0"></div>
+
+                <!-- Products Grid -->
+                <div class="flex-1 overflow-y-auto p-3">
+                    <div id="pos-products-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3"></div>
+                    <div id="pos-empty-state" class="hidden flex-col items-center justify-center py-16 text-slate-400">
+                        <svg class="w-14 h-14 mb-2 opacity-40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <p class="font-bold text-sm">هیچ کاڵایەک نەدۆزرایەوە</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cart / Checkout Sidebar -->
+            <aside class="w-full lg:w-[410px] xl:w-[440px] bg-white border-t lg:border-t-0 lg:border-r border-slate-200 flex flex-col shrink-0 shadow-xl z-20 max-h-[52vh] lg:max-h-full">
+                <!-- Cart Header -->
+                <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
+                    <div class="flex items-center gap-2">
+                        <h2 class="font-extrabold text-slate-800 text-base">سەبەتەی کڕین</h2>
+                        <span id="cart-badge-count" class="bg-teal-600 text-white text-xs font-extrabold px-2 py-0.5 rounded-full tabular-nums">0</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="toggleCartProfit()" id="btn-toggle-profit" title="پیشاندان/شاردنەوەی خێری سەبەتە" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-colors">
+                            خێر: شاراوە
+                        </button>
+                        <button onclick="clearCart()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors">پاککردنەوە</button>
+                    </div>
+                </div>
+
+                <!-- Cart Items -->
+                <div id="cart-items" class="flex-1 overflow-y-auto p-3 space-y-2 divide-y divide-slate-100"></div>
+                <div id="cart-empty" class="flex-1 flex flex-col items-center justify-center p-6 text-slate-400">
+                    <svg class="w-12 h-12 mb-2 opacity-40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
+                    <p class="font-bold text-sm text-slate-500">سەبەتەکە بەتاڵە</p>
+                    <p class="text-xs mt-1">کرتە لە کاڵایەک بکە یان بارکۆد سکان بکە</p>
+                </div>
+
+                <!-- Payment & Summary Footer -->
+                <div class="border-t border-slate-200 bg-slate-50 p-3.5 space-y-2.5 shrink-0">
+                    <!-- Discount & Totals -->
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                        <span class="font-bold text-slate-600">داشکاندن (د.ع):</span>
+                        <input id="cart-discount" type="number" min="0" value="0" oninput="renderCart()"
+                            class="w-28 px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-left font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+
+                    <div class="bg-white rounded-xl border border-slate-200 p-2.5 space-y-1 text-xs">
+                        <div class="flex justify-between text-slate-500">
+                            <span>کۆی کاڵاکان:</span>
+                            <span id="cart-subtotal" class="font-bold tabular-nums">0 د.ع</span>
+                        </div>
+                        <div class="flex justify-between items-center pt-1 border-t border-slate-100">
+                            <span class="font-extrabold text-slate-800 text-sm">کۆی گشتی:</span>
+                            <span id="cart-total" class="font-black text-xl text-teal-700 tabular-nums">0 د.ع</span>
+                        </div>
+                    </div>
+
+                    <!-- Cash Paid & Quick Buttons -->
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="text-xs font-bold text-slate-600 whitespace-nowrap">پارەی وەرگیراو:</label>
+                            <input id="cart-cash-paid" type="number" min="0" placeholder="بڕی پارە..." oninput="updateChangeUI()"
+                                class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-extrabold text-left tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <div class="text-left min-w-[95px]">
+                                <span class="block text-[10px] text-slate-500">باقی پارە</span>
+                                <span id="cart-change" class="text-xs font-extrabold text-emerald-600 tabular-nums">0 د.ع</span>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-6 gap-1">
+                            <button type="button" onclick="setQuickCash('exact')" class="py-1 bg-teal-100 hover:bg-teal-200 text-teal-800 rounded-lg text-[10px] font-extrabold">تەواو</button>
+                            <button type="button" onclick="setQuickCash(1000)" class="py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-[10px] font-bold tabular-nums">1,000</button>
+                            <button type="button" onclick="setQuickCash(5000)" class="py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-[10px] font-bold tabular-nums">5,000</button>
+                            <button type="button" onclick="setQuickCash(10000)" class="py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-[10px] font-bold tabular-nums">10,000</button>
+                            <button type="button" onclick="setQuickCash(25000)" class="py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-[10px] font-bold tabular-nums">25,000</button>
+                            <button type="button" onclick="setQuickCash(50000)" class="py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-[10px] font-bold tabular-nums">50,000</button>
+                        </div>
+                    </div>
+
+                    <!-- Checkout Buttons -->
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button onclick="checkout(true)" id="btn-checkout-print" disabled
+                            class="py-2.5 px-3 bg-teal-600 hover:bg-teal-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white rounded-xl font-extrabold text-xs sm:text-sm shadow transition-all">
+                            تەواوکردن و چاپ (F9)
+                        </button>
+                        <button onclick="checkout(false)" id="btn-checkout-noprint" disabled
+                            class="py-2.5 px-3 bg-slate-800 hover:bg-slate-900 disabled:bg-slate-300 disabled:cursor-not-allowed text-white rounded-xl font-extrabold text-xs sm:text-sm shadow transition-all">
+                            تەواوکردن بێ چاپ
+                        </button>
+                    </div>
+                </div>
+            </aside>
+        </section>
+
+        <!-- ==================== TAB 2: INVENTORY (کۆگا و کاڵاکان) ==================== -->
+        <section id="view-inventory" class="view-panel hidden flex-1 flex-col min-h-0 overflow-hidden">
+            <div class="bg-white border-b border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div>
+                    <h2 class="text-lg font-extrabold text-slate-800">کۆگا و بەڕێوەبردنی کاڵاکان</h2>
+                    <p class="text-xs text-slate-500">زیادکردنی کاڵا، دانانی سعری مایە و فرۆشتن، عەدەد، سنووری ئاگادارکردنەوە و بەرواری ئێکسپایەر</p>
+                </div>
+                <button onclick="openProductModal()" class="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-sm font-extrabold shadow flex items-center gap-2 transition-all">
+                    <span>+ زیادکردنی کاڵای نوێ</span>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                <!-- Filters -->
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 flex flex-wrap items-center gap-3">
+                    <input id="inv-search" type="text" oninput="renderInventoryTable()" placeholder="گەڕان بە ناو یان بارکۆد..."
+                        class="flex-1 min-w-[200px] px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    <select id="inv-filter" onchange="renderInventoryTable()" class="px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        <option value="all">هەموو کاڵاکان</option>
+                        <option value="low">بەرەو کەمبوون دەڕوات</option>
+                        <option value="out">تەواوبووە (٠ دانە)</option>
+                        <option value="expiring">ئێکسپایەری نزیکە (تا ٢ مانگ)</option>
+                        <option value="expired">بەسەرچووە (ئێکسپایەر)</option>
+                    </select>
+                </div>
+
+                <!-- Table -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs sm:text-sm text-right">
+                            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-extrabold">
+                                <tr>
+                                    <th class="px-3 py-3">کاڵا و پۆلێن</th>
+                                    <th class="px-3 py-3">بارکۆد</th>
+                                    <th class="px-3 py-3">سعری مایە</th>
+                                    <th class="px-3 py-3">سعری فرۆشتن</th>
+                                    <th class="px-3 py-3">خێر (١ دانە)</th>
+                                    <th class="px-3 py-3">عەدەدی ماوە</th>
+                                    <th class="px-3 py-3">ئاگاداری کەمبوون</th>
+                                    <th class="px-3 py-3">ئێکسپایەر</th>
+                                    <th class="px-3 py-3 text-center">کردارەکان</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inv-table-body" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: ALERTS CENTER (ئاگادارکردنەوەکان) ==================== -->
+        <section id="view-alerts" class="view-panel hidden flex-1 flex-col min-h-0 overflow-hidden">
+            <div class="bg-white border-b border-slate-200 p-4 shrink-0">
+                <h2 class="text-lg font-extrabold text-slate-800">ناوەندی ئاگادارکردنەوەکان</h2>
+                <p class="text-xs text-slate-500">ئاگاداری کەمبوونەوەی کاڵاکان و نزیکبوونەوەی بەرواری بەسەرچوون (٢ مانگ، ١ مانگ، ١ هەفتە، بەسەرچوو)</p>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 space-y-5">
+                <!-- Summary Tier Cards -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                    <button onclick="setAlertFilter('low_stock')" class="alert-tier-card text-right bg-white p-3.5 rounded-2xl border-2 border-slate-200 hover:border-amber-400 transition-all">
+                        <span class="text-xs font-bold text-slate-500">کەمبوونی کۆگا</span>
+                        <p id="cnt-low-stock" class="text-2xl font-black text-amber-600 mt-1 tabular-nums">0</p>
+                    </button>
+                    <button onclick="setAlertFilter('expired')" class="alert-tier-card text-right bg-white p-3.5 rounded-2xl border-2 border-slate-200 hover:border-rose-500 transition-all">
+                        <span class="text-xs font-bold text-slate-500">بەسەرچووە</span>
+                        <p id="cnt-expired" class="text-2xl font-black text-rose-600 mt-1 tabular-nums">0</p>
+                    </button>
+                    <button onclick="setAlertFilter('week')" class="alert-tier-card text-right bg-white p-3.5 rounded-2xl border-2 border-slate-200 hover:border-orange-500 transition-all">
+                        <span class="text-xs font-bold text-slate-500">پێش ١ هەفتە</span>
+                        <p id="cnt-week" class="text-2xl font-black text-orange-600 mt-1 tabular-nums">0</p>
+                    </button>
+                    <button onclick="setAlertFilter('month')" class="alert-tier-card text-right bg-white p-3.5 rounded-2xl border-2 border-slate-200 hover:border-amber-500 transition-all">
+                        <span class="text-xs font-bold text-slate-500">پێش ١ مانگ</span>
+                        <p id="cnt-month" class="text-2xl font-black text-amber-500 mt-1 tabular-nums">0</p>
+                    </button>
+                    <button onclick="setAlertFilter('two_months')" class="alert-tier-card text-right bg-white p-3.5 rounded-2xl border-2 border-slate-200 hover:border-yellow-500 transition-all">
+                        <span class="text-xs font-bold text-slate-500">پێش ٢ مانگ</span>
+                        <p id="cnt-two-months" class="text-2xl font-black text-yellow-600 mt-1 tabular-nums">0</p>
+                    </button>
+                </div>
+
+                <!-- Filter Bar -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="setAlertFilter('all')" id="af-all" class="af-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-white">هەموو ئاگادارییەکان</button>
+                    <button onclick="setAlertFilter('low_stock')" id="af-low_stock" class="af-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-300 text-slate-700">کەمبوونی کۆگا</button>
+                    <button onclick="setAlertFilter('expired')" id="af-expired" class="af-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-300 text-slate-700">بەسەرچووە</button>
+                    <button onclick="setAlertFilter('week')" id="af-week" class="af-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-300 text-slate-700">١ هەفتە</button>
+                    <button onclick="setAlertFilter('month')" id="af-month" class="af-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-300 text-slate-700">١ مانگ</button>
+                    <button onclick="setAlertFilter('two_months')" id="af-two_months" class="af-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-300 text-slate-700">٢ مانگ</button>
+                </div>
+
+                <!-- Alerts List -->
+                <div id="alerts-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: REPORTS & PROFIT (ڕاپۆرت و قازانج) ==================== -->
+        <section id="view-reports" class="view-panel hidden flex-1 flex-col min-h-0 overflow-hidden">
+            <div class="bg-white border-b border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div>
+                    <h2 class="text-lg font-extrabold text-slate-800">ڕاپۆرتی فرۆشتن، مایە و قازانج</h2>
+                    <p class="text-xs text-slate-500">وردەکاری تەواوی داهات، تێچووی مایە، خێری پوخت و مێژووی پسوڵەکان</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="rep-range" onchange="onReportRangeChange()" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        <option value="today">ئەمڕۆ</option>
+                        <option value="7days">٧ ڕۆژی ڕابردوو</option>
+                        <option value="month">ئەم مانگە</option>
+                        <option value="all">هەموو کاتەکان</option>
+                        <option value="custom">بەرواری دیاریکراو</option>
+                    </select>
+                    <input id="rep-custom-date" type="date" onchange="renderReports()" class="hidden px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold">
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 space-y-5">
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500">کۆی فرۆشتن (داهات)</p>
+                        <p id="kpi-sales" class="text-2xl font-black text-teal-700 mt-1 tabular-nums">0 د.ع</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500">کۆی مایە (تێچوو)</p>
+                        <p id="kpi-cost" class="text-2xl font-black text-slate-700 mt-1 tabular-nums">0 د.ع</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500">کۆی خێر / قازانجی پوخت</p>
+                        <p id="kpi-profit" class="text-2xl font-black text-emerald-600 mt-1 tabular-nums">0 د.ع</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500">پسوڵەکان و تێکڕای قازانج</p>
+                        <p id="kpi-count-margin" class="text-2xl font-black text-indigo-600 mt-1 tabular-nums">0 (0%)</p>
+                    </div>
+                </div>
+
+                <!-- Top Selling & Profitable Products -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 font-extrabold text-sm text-slate-800">پڕفرۆشترین و پڕقازانجترین کاڵاکان</div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs sm:text-sm text-right">
+                            <thead class="bg-slate-50/50 border-b border-slate-200 text-slate-600 font-bold">
+                                <tr>
+                                    <th class="px-4 py-2.5">کاڵا</th>
+                                    <th class="px-4 py-2.5">بڕی فرۆشراو</th>
+                                    <th class="px-4 py-2.5">کۆی فرۆشتن</th>
+                                    <th class="px-4 py-2.5">کۆی مایە</th>
+                                    <th class="px-4 py-2.5">خێری پوخت</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rep-top-products" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Invoice History -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 font-extrabold text-sm text-slate-800">مێژووی پسوڵەکان</div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs sm:text-sm text-right">
+                            <thead class="bg-slate-50/50 border-b border-slate-200 text-slate-600 font-bold">
+                                <tr>
+                                    <th class="px-4 py-2.5"># پسوڵە</th>
+                                    <th class="px-4 py-2.5">بەروار و کات</th>
+                                    <th class="px-4 py-2.5">عەدەدی کاڵا</th>
+                                    <th class="px-4 py-2.5">کۆی فرۆشتن</th>
+                                    <th class="px-4 py-2.5">کۆی مایە</th>
+                                    <th class="px-4 py-2.5">خێری پسوڵە</th>
+                                    <th class="px-4 py-2.5 text-center">کردارەکان</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rep-invoices-body" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 5: SETTINGS & BACKUP ==================== -->
+        <section id="view-settings" class="view-panel hidden flex-1 flex-col min-h-0 overflow-hidden">
+            <div class="bg-white border-b border-slate-200 p-4 shrink-0">
+                <h2 class="text-lg font-extrabold text-slate-800">ڕێکخستنەکان و پاشەکەوتکردنی داتا</h2>
+                <p class="text-xs text-slate-500">زانیارییەکانی سەر پسوڵەی مارکێتی کاشابە و هەڵگرتن و گەڕاندنەوەی داتاکان</p>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4">
+                <div class="max-w-2xl space-y-5">
+                    <form onsubmit="saveSettings(event)" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <h3 class="font-extrabold text-slate-800 border-b border-slate-100 pb-2">زانیاری مارکێت (بۆ سەر پسوڵە)</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">ناوی مارکێت</label>
+                                <input id="set-name" type="text" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">ژمارەی مۆبایل</label>
+                                <input id="set-phone" type="text" dir="ltr" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-bold text-slate-600 mb-1">ناونیشان</label>
+                                <input id="set-address" type="text" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-bold text-slate-600 mb-1">تێبینی خوارەوەی پسوڵە</label>
+                                <input id="set-footer" type="text" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">سنووری بنەڕەتی ئاگاداری کەمبوون (بۆ کاڵای نوێ)</label>
+                                <input id="set-default-min" type="number" min="1" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm tabular-nums">
+                            </div>
+                        </div>
+                        <button type="submit" class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-sm font-extrabold shadow">پاشەکەوتکردنی ڕێکخستنەکان</button>
+                    </form>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                        <h3 class="font-extrabold text-slate-800 border-b border-slate-100 pb-2">پاشەکەوتکردن و گەڕاندنەوەی داتا (Backup)</h3>
+                        <p class="text-xs text-slate-500">هەموو زانیارییەکانی کۆگا و پسوڵەکان لەسەر کۆمپیوتەرەکەت پاشەکەوت دەبن. دەتوانیت کۆپی یەدەگ (JSON) دابگریت.</p>
+                        <div class="flex flex-wrap gap-2.5">
+                            <button onclick="exportBackup()" class="px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs sm:text-sm font-bold">داگرتنی کۆپی داتا (Export JSON)</button>
+                            <label class="cursor-pointer px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs sm:text-sm font-bold">
+                                گەڕاندنەوەی داتا (Import JSON)
+                                <input type="file" accept=".json" onchange="importBackup(event)" class="hidden">
+                            </label>
+                            <button onclick="confirmResetAll()" class="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs sm:text-sm font-bold">سڕینەوەی هەموو داتاکان</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- 1. Add / Edit Product Modal -->
+    <div id="modal-product" class="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden fade-in">
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                <h3 id="mp-title" class="font-extrabold text-slate-800">زیادکردنی کاڵای نوێ</h3>
+                <button onclick="closeProductModal()" class="p-1 text-slate-500 hover:text-slate-800">✕</button>
+            </div>
+            <form onsubmit="saveProduct(event)" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+                <input type="hidden" id="mp-id">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">ناوی کاڵا *</label>
+                        <input id="mp-name" type="text" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">بارکۆد (سکان بکە یان دروستی بکە) *</label>
+                        <div class="flex gap-1.5">
+                            <input id="mp-barcode" type="text" required onkeydown="preventEnterSubmit(event)"
+                                class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <button type="button" onclick="genBarcode()" title="بارکۆدی هەڕەمەکی" class="px-2.5 bg-slate-200 hover:bg-slate-300 rounded-xl text-xs font-bold">نوێ</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">پۆلێن</label>
+                        <input id="mp-category" list="category-options" value="گشتی" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        <datalist id="category-options">
+                            <option value="خۆراک"></option>
+                            <option value="خواردنەوە"></option>
+                            <option value="شیرەمەنی"></option>
+                            <option value="پاککەرەوە"></option>
+                            <option value="شیرینی و چپس"></option>
+                            <option value="میوە و سەوزە"></option>
+                            <option value="گشتی"></option>
+                        </datalist>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">نرخی مایە / کڕین (د.ع) *</label>
+                        <input id="mp-cost" type="number" min="0" required oninput="updateModalProfitPreview()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">نرخی فرۆشتن (د.ع) *</label>
+                        <input id="mp-price" type="number" min="0" required oninput="updateModalProfitPreview()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+
+                    <!-- Live Unit Profit Preview -->
+                    <div class="sm:col-span-2 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2 flex items-center justify-between text-xs">
+                        <span class="font-bold text-emerald-800">قازانجی هەر دانەیەک:</span>
+                        <span id="mp-profit-preview" class="font-extrabold text-emerald-700 tabular-nums">0 د.ع (0%)</span>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">عەدەدی بەردەست لە کۆگا *</label>
+                        <input id="mp-stock" type="number" min="0" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">ئاگادارم بکەرەوە ئەگەر گەیشتە (عەدەد) *</label>
+                        <input id="mp-min-stock" type="number" min="0" required class="w-full px-3 py-2 bg-amber-50 border border-amber-300 rounded-xl text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">بەرواری بەسەرچوون (ئێکسپایەر)</label>
+                        <input id="mp-expiry" type="date" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeProductModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">پاشگەزبوونەوە</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shadow">پاشەکەوتکردن</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. Quick Restock Modal -->
+    <div id="modal-restock" class="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 fade-in space-y-4">
+            <h3 class="font-extrabold text-slate-800 text-base">زیادکردنی عەدەد بۆ کۆگا</h3>
+            <p id="rs-name" class="text-xs font-bold text-teal-700"></p>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">بڕی زیادکراو (دانە):</label>
+                <input id="rs-qty" type="number" min="1" value="10" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-base font-extrabold text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-500">
+            </div>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeRestockModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">پاشگەزبوونەوە</button>
+                <button onclick="confirmRestock()" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold">زیادکردن</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 80mm Thermal Receipt Modal -->
+    <div id="modal-receipt" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden fade-in flex flex-col max-h-[90vh]">
+            <div class="no-print px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                <span class="font-extrabold text-xs text-slate-700">پسوڵەی کڕین (80mm)</span>
+                <button onclick="closeReceiptModal()" class="text-slate-500 hover:text-slate-800">✕</button>
+            </div>
+            <div class="overflow-y-auto p-4 bg-slate-100 flex justify-center">
+                <div id="receipt-print-area" class="bg-white w-[80mm] p-4 border border-slate-200 text-slate-900 text-xs leading-relaxed">
+                    <div class="text-center border-b border-dashed border-slate-400 pb-2.5 mb-2">
+                        <h2 id="rec-shop" class="font-black text-base">مارکێتی کاشابە</h2>
+                        <p id="rec-addr" class="text-[11px]"></p>
+                        <p id="rec-phone" class="text-[11px]" dir="ltr"></p>
+                    </div>
+                    <div class="space-y-0.5 text-[11px] border-b border-dashed border-slate-400 pb-2 mb-2">
+                        <div class="flex justify-between"><span>ژمارەی پسوڵە:</span><span id="rec-no" class="font-bold tabular-nums"></span></div>
+                        <div class="flex justify-between"><span>بەروار:</span><span id="rec-date" class="tabular-nums"></span></div>
+                    </div>
+                    <table class="w-full text-[11px] mb-2 border-b border-dashed border-slate-400">
+                        <thead>
+                            <tr class="border-b border-slate-300">
+                                <th class="text-right py-1">کاڵا</th>
+                                <th class="text-center py-1">بڕ × نرخ</th>
+                                <th class="text-left py-1">کۆ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rec-items" class="divide-y divide-dotted divide-slate-200"></tbody>
+                    </table>
+                    <div class="space-y-1 text-[11px] border-b border-dashed border-slate-400 pb-2 mb-2">
+                        <div class="flex justify-between"><span>کۆی کاڵاکان:</span><span id="rec-sub" class="tabular-nums"></span></div>
+                        <div class="flex justify-between"><span>داشکاندن:</span><span id="rec-disc" class="tabular-nums"></span></div>
+                        <div class="flex justify-between font-black text-sm pt-1 border-t border-slate-300"><span>کۆی گشتی:</span><span id="rec-tot" class="tabular-nums"></span></div>
+                        <div class="flex justify-between"><span>پارەی وەرگیراو:</span><span id="rec-paid" class="tabular-nums"></span></div>
+                        <div class="flex justify-between font-bold"><span>باقی پارە:</span><span id="rec-chg" class="tabular-nums"></span></div>
+                    </div>
+                    <p id="rec-foot" class="text-center font-bold text-[11px] pt-1">سوپاس بۆ سەردانەکەتان!</p>
+                </div>
+            </div>
+            <div class="no-print p-3 border-t border-slate-200 flex gap-2">
+                <button onclick="window.print()" class="flex-1 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-extrabold text-xs">چاپکردنی پسوڵە</button>
+                <button onclick="closeReceiptModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs">داخستن</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Scanner Setup Guide Modal -->
+    <div id="modal-scanner-help" class="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5 fade-in space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <h3 class="font-extrabold text-slate-800">چۆنیەتی بەستنەوەی جیهازی سکانەر</h3>
+                <button onclick="closeScannerHelpModal()" class="text-slate-500">✕</button>
+            </div>
+            <ul class="text-xs text-slate-600 space-y-2 list-disc pr-4 leading-relaxed">
+                <li><strong>پەیوەستکردنی ڕاستەوخۆ (Plug &amp; Play):</strong> هەر سکانەرێکی USB یان Bluetooth بە کۆمپیوتەرەکەتەوە ببەستە، پێویستی بە هیچ بەرنامە و درایڤەرێک نییە.</li>
+                <li><strong>لە شاشەی کاشێر:</strong> تەنانەت ئەگەر ماوس لەسەر خانەی گەڕانیش نەبێت، هەر کاتێک بارکۆدی کاڵایەک سکان بکەیت، ڕاستەوخۆ دەچێتە ناو سەبەتەی کڕین و دەنگی دڵنیاکردنەوە لێدەدات.</li>
+                <li><strong>لە کاتی زیادکردنی کاڵای نوێ:</strong> کرتە لە خانەی «بارکۆد» بکە و کاڵاکە سکان بکە، بەبێ ئەوەی فۆڕمەکە دابخرێت بارکۆدەکە تۆمار دەبێت.</li>
+                <li><strong>تاقیکردنەوە:</strong> دەتوانیت بارکۆدەکانی <span class="font-mono font-bold text-teal-700">10001</span> تا <span class="font-mono font-bold text-teal-700">10012</span> بنووسیت و Enter دابگریت.</li>
+            </ul>
+            <div class="pt-2 text-left">
+                <button onclick="closeScannerHelpModal()" class="px-4 py-2 bg-teal-600 text-white rounded-xl text-xs font-bold">تێگەیشتم</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Custom Confirm Modal -->
+    <div id="modal-confirm" class="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[60] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 fade-in space-y-4">
+            <div>
+                <h3 id="cf-title" class="font-extrabold text-slate-800 text-base">دڵنیایت؟</h3>
+                <p id="cf-msg" class="text-xs text-slate-600 mt-1.5 leading-relaxed"></p>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeConfirm()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">نەخێر</button>
+                <button id="cf-yes" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">بەڵێ، دڵنیام</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-box" class="no-print fixed bottom-4 left-4 z-[70] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+    <script>
+        const KEYS = {
+            PRODUCTS: 'kashaba_products_v1',
+            INVOICES: 'kashaba_invoices_v1',
+            SETTINGS: 'kashaba_settings_v1',
+            NEXT_INV: 'kashaba_next_inv_v1'
+        };
+
+        const DEFAULT_SETTINGS = {
+            shopName: 'مارکێتی کاشابە',
+            phone: '0770 123 4567',
+            address: 'سلێمانی - شەقامی سەرەکی',
+            footer: 'سوپاس بۆ سەردانەکەتان - مارکێتی کاشابە',
+            defaultMinStock: 5
+        };
+
+        // Helper: compute YYYY-MM-DD relative to today
+        function addDaysStr(days) {
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            return d.toISOString().slice(0, 10);
+        }
+
+        function getSeedProducts() {
+            return [
+                { id: 'p1', barcode: '10001', name: 'برنجی مەحمود ٥ کیلۆ', category: 'خۆراک', cost: 11000, price: 13500, stock: 24, minStock: 5, expiryDate: addDaysStr(210) },
+                { id: 'p2', barcode: '10002', name: 'ڕۆنی زەیتی ئەلتونسا ١ لیتر', category: 'خۆراک', cost: 2250, price: 3000, stock: 30, minStock: 6, expiryDate: addDaysStr(180) },
+                { id: 'p3', barcode: '10003', name: 'چای جیهان ٥٠٠ گرام', category: 'خواردنەوە', cost: 4500, price: 6000, stock: 4, minStock: 6, expiryDate: addDaysStr(300) },
+                { id: 'p4', barcode: '10004', name: 'شەکر ١ کیلۆ', category: 'خۆراک', cost: 1250, price: 1750, stock: 40, minStock: 10, expiryDate: addDaysStr(365) },
+                { id: 'p5', barcode: '10005', name: 'شیری پەینار ١ لیتر', category: 'شیرەمەنی', cost: 1500, price: 2000, stock: 12, minStock: 5, expiryDate: addDaysStr(5) }, // 1-week alert
+                { id: 'p6', barcode: '10006', name: 'ماستی خۆماڵی', category: 'شیرەمەنی', cost: 1000, price: 1500, stock: 8, minStock: 4, expiryDate: addDaysStr(-2) }, // Expired
+                { id: 'p7', barcode: '10007', name: 'ئاوی کانزایی ٥٠٠ مل', category: 'خواردنەوە', cost: 150, price: 250, stock: 96, minStock: 24, expiryDate: addDaysStr(250) },
+                { id: 'p8', barcode: '10008', name: 'بیبسی قوتوو', category: 'خواردنەوە', cost: 350, price: 500, stock: 3, minStock: 12, expiryDate: addDaysStr(45) }, // Low stock + 2-month alert
+                { id: 'p9', barcode: '10009', name: 'چپسی لەیزی', category: 'شیرینی و چپس', cost: 500, price: 750, stock: 20, minStock: 5, expiryDate: addDaysStr(22) }, // 1-month alert
+                { id: 'p10', barcode: '10010', name: 'سابوونی دەست', category: 'پاککەرەوە', cost: 1000, price: 1500, stock: 18, minStock: 5, expiryDate: addDaysStr(400) },
+                { id: 'p11', barcode: '10011', name: 'هێلکە تەبەق (٣٠ دانە)', category: 'خۆراک', cost: 4500, price: 5500, stock: 10, minStock: 3, expiryDate: addDaysStr(14) }, // 1-month alert
+                { id: 'p12', barcode: '10012', name: 'بسکویتی ئۆریۆ', category: 'شیرینی و چپس', cost: 750, price: 1000, stock: 0, minStock: 5, expiryDate: addDaysStr(52) } // Out of stock + 2-month
+            ];
+        }
+
+        function getSeedInvoices() {
+            const now = new Date();
+            const t1 = new Date(now.getTime() - 90 * 60000).toISOString();
+            const t2 = new Date(now.getTime() - 35 * 60000).toISOString();
+            return [
+                {
+                    id: 'inv_seed_2', invoiceNo: 1002, date: t2,
+                    items: [
+                        { productId: 'p1', name: 'برنجی مەحمود ٥ کیلۆ', qty: 1, costPrice: 11000, sellPrice: 13500 },
+                        { productId: 'p2', name: 'ڕۆنی زەیتی ئەلتونسا ١ لیتر', qty: 2, costPrice: 2250, sellPrice: 3000 }
+                    ],
+                    subtotal: 19500, discount: 0, total: 19500, totalCost: 15500, netProfit: 4000, cashPaid: 20000, change: 500
+                },
+                {
+                    id: 'inv_seed_1', invoiceNo: 1001, date: t1,
+                    items: [
+                        { productId: 'p3', name: 'چای جیهان ٥٠٠ گرام', qty: 1, costPrice: 4500, sellPrice: 6000 },
+                        { productId: 'p7', name: 'ئاوی کانزایی ٥٠٠ مل', qty: 4, costPrice: 150, sellPrice: 250 }
+                    ],
+                    subtotal: 7000, discount: 0, total: 7000, totalCost: 5100, netProfit: 1900, cashPaid: 10000, change: 3000
+                }
+            ];
+        }
+
+        // App State
+        let products = [];
+        let invoices = [];
+        let settings = { ...DEFAULT_SETTINGS };
+        let nextInvoiceNo = 1003;
+        let cart = [];
+        let activeTab = 'pos';
+        let activeCategory = 'هەمووی';
+        let alertFilter = 'all';
+        let soundEnabled = true;
+        let showCartProfit = false;
+        let bannerDismissed = false;
+        let restockTargetId = null;
+        let confirmAction = null;
+
+        // Global Hardware Barcode Scanner Buffer
+        let scanBuffer = '';
+        let lastKeyTime = 0;
+
+        // ==================== INIT ====================
+        function init() {
+            loadStorage();
+            applySettingsUI();
+            updateClock();
+            setInterval(updateClock, 1000);
+            bindEvents();
+            refreshAlertsBadge();
+            switchTab('pos');
+        }
+
+        function loadStorage() {
+            try {
+                const s = localStorage.getItem(KEYS.SETTINGS);
+                settings = s ? { ...DEFAULT_SETTINGS, ...JSON.parse(s) } : { ...DEFAULT_SETTINGS };
+
+                const p = localStorage.getItem(KEYS.PRODUCTS);
+                if (p) {
+                    products = JSON.parse(p);
+                } else {
+                    products = getSeedProducts();
+                    saveProducts();
+                }
+
+                const inv = localStorage.getItem(KEYS.INVOICES);
+                if (inv) {
+                    invoices = JSON.parse(inv);
+                } else {
+                    invoices = getSeedInvoices();
+                    saveInvoices();
+                }
+
+                const n = localStorage.getItem(KEYS.NEXT_INV);
+                nextInvoiceNo = n ? parseInt(n, 10) : 1003;
+            } catch (e) {
+                products = getSeedProducts();
+                invoices = getSeedInvoices();
+                settings = { ...DEFAULT_SETTINGS };
+            }
+        }
+
+        function saveProducts() { localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(products)); }
+        function saveInvoices() {
+            localStorage.setItem(KEYS.INVOICES, JSON.stringify(invoices));
+            localStorage.setItem(KEYS.NEXT_INV, String(nextInvoiceNo));
+        }
+        function saveSettingsStorage() { localStorage.setItem(KEYS.SETTINGS, JSON.stringify(settings)); }
+
+        function applySettingsUI() {
+            document.getElementById('header-market-name').textContent = settings.shopName;
+            document.getElementById('set-name').value = settings.shopName;
+            document.getElementById('set-phone').value = settings.phone || '';
+            document.getElementById('set-address').value = settings.address || '';
+            document.getElementById('set-footer').value = settings.footer || '';
+            document.getElementById('set-default-min').value = settings.defaultMinStock || 5;
+        }
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('live-clock').textContent =
+                now.toLocaleDateString('en-GB') + ' | ' + now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+
+        // ==================== UTILITIES ====================
+        function fmtIQD(n) {
+            return Math.round(Number(n) || 0).toLocaleString('en-US') + ' د.ع';
+        }
+
+        function getDaysUntilExpiry(expiryDateStr) {
+            if (!expiryDateStr) return null;
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const exp = new Date(expiryDateStr + 'T00:00:00');
+            if (isNaN(exp.getTime())) return null;
+            return Math.round((exp - today) / (1000 * 60 * 60 * 24));
+        }
+
+        function getExpiryStatus(expiryDateStr) {
+            const days = getDaysUntilExpiry(expiryDateStr);
+            if (days === null) return { tier: 'none', days: null, label: 'دیاری نەکراوە', badgeClass: 'bg-slate-100 text-slate-500' };
+            if (days < 0) return { tier: 'expired', days, label: `بەسەرچووە (${Math.abs(days)} ڕۆژ پێش ئێستا)`, short: 'بەسەرچووە', badgeClass: 'bg-rose-600 text-white' };
+            if (days <= 7) return { tier: 'week', days, label: `${days} ڕۆژی ماوە (کەمتر لە هەفتەیەک)`, short: `${days} ڕۆژ`, badgeClass: 'bg-orange-600 text-white' };
+            if (days <= 30) return { tier: 'month', days, label: `${days} ڕۆژی ماوە (کەمتر لە مانگێک)`, short: `${days} ڕۆژ`, badgeClass: 'bg-amber-500 text-white' };
+            if (days <= 60) return { tier: 'two_months', days, label: `${days} ڕۆژی ماوە (کەمتر لە ٢ مانگ)`, short: `${days} ڕۆژ`, badgeClass: 'bg-yellow-400 text-slate-900' };
+            return { tier: 'safe', days, label: `${days} ڕۆژی ماوە`, short: 'سەلامەتە', badgeClass: 'bg-emerald-50 text-emerald-700' };
+        }
+
+        function beep(type = 'ok') {
+            if (!soundEnabled) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                if (type === 'ok') {
+                    osc.frequency.value = 920;
+                    osc.type = 'sine';
+                    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                    osc.start(); osc.stop(ctx.currentTime + 0.06);
+                } else if (type === 'sale') {
+                    osc.frequency.value = 1100;
+                    osc.type = 'triangle';
+                    gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                    osc.start(); osc.stop(ctx.currentTime + 0.14);
+                } else {
+                    osc.frequency.value = 240;
+                    osc.type = 'sawtooth';
+                    gain.gain.setValueAtTime(0.09, ctx.currentTime);
+                    osc.start(); osc.stop(ctx.currentTime + 0.18);
+                }
+            } catch (e) {}
+        }
+
+        function toast(msg, type = 'success') {
+            const box = document.getElementById('toast-box');
+            const el = document.createElement('div');
+            const styles = {
+                success: 'bg-teal-700 text-white',
+                error: 'bg-rose-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-bold fade-in ${styles[type] || styles.info}`;
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.25s';
+                setTimeout(() => el.remove(), 250);
+            }, 2800);
+        }
+
+        function openConfirm(title, msg, onYes) {
+            document.getElementById('cf-title').textContent = title;
+            document.getElementById('cf-msg').textContent = msg;
+            confirmAction = onYes;
+            const m = document.getElementById('modal-confirm');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closeConfirm() {
+            const m = document.getElementById('modal-confirm');
+            m.classList.add('hidden'); m.classList.remove('flex');
+            confirmAction = null;
+        }
+        document.getElementById('cf-yes').addEventListener('click', () => {
+            if (typeof confirmAction === 'function') confirmAction();
+            closeConfirm();
+        });
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+            toast(soundEnabled ? 'دەنگی سکانەر چالاک کرا' : 'دەنگی سکانەر کوژێنرایەوە', 'info');
+        }
+
+        // ==================== GLOBAL EVENTS & BARCODE SCANNER ====================
+        function bindEvents() {
+            const posSearch = document.getElementById('pos-search');
+            posSearch.addEventListener('input', () => {
+                document.getElementById('pos-search-clear').classList.toggle('hidden', !posSearch.value);
+                renderPosProducts();
+            });
+            posSearch.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleBarcodeScan(posSearch.value.trim(), true);
+                }
+            });
+
+            // Global HID USB/Bluetooth Barcode Scanner Listener + Shortcuts
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'F2') {
+                    e.preventDefault();
+                    if (activeTab !== 'pos') switchTab('pos');
+                    posSearch.focus(); posSearch.select();
+                    return;
+                }
+                if (e.key === 'F9') {
+                    if (activeTab === 'pos' && cart.length > 0) {
+                        e.preventDefault();
+                        checkout(true);
+                    }
+                    return;
+                }
+                if (e.key === 'Escape') {
+                    closeProductModal(); closeRestockModal(); closeReceiptModal(); closeScannerHelpModal(); closeConfirm();
+                    return;
+                }
+
+                // If user is typing inside an input/textarea/select, do not intercept global buffer
+                const tag = document.activeElement ? document.activeElement.tagName : '';
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+                if (activeTab !== 'pos') return;
+
+                const now = Date.now();
+                if (now - lastKeyTime > 80) scanBuffer = '';
+                lastKeyTime = now;
+
+                if (e.key === 'Enter') {
+                    if (scanBuffer.length >= 3) {
+                        e.preventDefault();
+                        handleBarcodeScan(scanBuffer.trim(), false);
+                    }
+                    scanBuffer = '';
+                } else if (e.key.length === 1) {
+                    scanBuffer += e.key;
+                }
+            });
+        }
+
+        function handleBarcodeScan(code, fromSearchInput) {
+            if (!code) return;
+            let prod = products.find(p => p.barcode.toLowerCase() === code.toLowerCase());
+            if (!prod && fromSearchInput) {
+                const matches = products.filter(p => p.name.toLowerCase().includes(code.toLowerCase()) || p.barcode.includes(code));
+                if (matches.length === 1) prod = matches[0];
+            }
+            if (prod) {
+                addToCart(prod.id);
+                if (fromSearchInput) clearPosSearch();
+            } else {
+                beep('err');
+                toast(`بارکۆدی (${code}) لە کۆگا نەدۆزرایەوە!`, 'error');
+            }
+        }
+
+        function clearPosSearch() {
+            const el = document.getElementById('pos-search');
+            el.value = '';
+            document.getElementById('pos-search-clear').classList.add('hidden');
+            renderPosProducts();
+        }
+
+        // ==================== NAVIGATION ====================
+        function switchTab(tab) {
+            activeTab = tab;
+            document.querySelectorAll('.view-panel').forEach(p => { p.classList.add('hidden'); p.classList.remove('flex'); });
+            const target = document.getElementById('view-' + tab);
+            target.classList.remove('hidden'); target.classList.add('flex');
+
+            document.querySelectorAll('.nav-tab').forEach(b => {
+                b.classList.remove('bg-teal-600', 'text-white', 'shadow');
+                b.classList.add('text-slate-300', 'hover:bg-slate-800', 'hover:text-white');
+            });
+            const activeBtn = document.getElementById('tab-' + tab);
+            activeBtn.classList.add('bg-teal-600', 'text-white', 'shadow');
+            activeBtn.classList.remove('text-slate-300', 'hover:bg-slate-800', 'hover:text-white');
+
+            if (tab === 'pos') { renderPosCategories(); renderPosProducts(); renderCart(); }
+            if (tab === 'inventory') renderInventoryTable();
+            if (tab === 'alerts') renderAlertsCenter();
+            if (tab === 'reports') renderReports();
+            if (tab === 'settings') applySettingsUI();
+        }
+
+        // ==================== POS VIEW ====================
+        function renderPosCategories() {
+            const cats = ['هەمووی', ...new Set(products.map(p => p.category).filter(Boolean))];
+            document.getElementById('pos-categories').innerHTML = cats.map(c => `
+                <button onclick="selectCategory('${c}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${c === activeCategory ? 'bg-teal-600 text-white shadow' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}">${c}</button>
+            `).join('');
+        }
+
+        function selectCategory(c) {
+            activeCategory = c;
+            renderPosCategories();
+            renderPosProducts();
+        }
+
+        function renderPosProducts() {
+            const q = (document.getElementById('pos-search').value || '').trim().toLowerCase();
+            const list = products.filter(p => {
+                const cOk = activeCategory === 'هەمووی' || p.category === activeCategory;
+                const qOk = !q || p.name.toLowerCase().includes(q) || p.barcode.toLowerCase().includes(q);
+                return cOk && qOk;
+            });
+
+            const grid = document.getElementById('pos-products-grid');
+            const empty = document.getElementById('pos-empty-state');
+            if (!list.length) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden'); empty.classList.add('flex');
+                return;
+            }
+            empty.classList.add('hidden'); empty.classList.remove('flex');
+
+            grid.innerHTML = list.map(p => {
+                const out = p.stock <= 0;
+                const low = p.stock > 0 && p.stock <= (p.minStock ?? settings.defaultMinStock);
+                const stockBadge = out ? 'bg-rose-100 text-rose-700' : low ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700';
+                const exp = getExpiryStatus(p.expiryDate);
+                const showExpWarn = ['expired', 'week', 'month', 'two_months'].includes(exp.tier);
+
+                return `
+                <button ${out ? 'disabled' : `onclick="addToCart('${p.id}')"`}
+                    class="text-right bg-white rounded-2xl border ${exp.tier === 'expired' ? 'border-rose-300' : 'border-slate-200'} p-3 shadow-sm flex flex-col justify-between transition-all ${out ? 'opacity-50 cursor-not-allowed' : 'hover:border-teal-500 hover:shadow-md active:scale-[0.98]'}">
+                    <div class="w-full flex items-center justify-between gap-1 mb-2">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${stockBadge}">${out ? 'تەواوبووە' : 'عەدەد: ' + p.stock}</span>
+                        ${showExpWarn ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${exp.badgeClass}">${exp.short}</span>` : ''}
+                    </div>
+                    <div class="w-full">
+                        <h3 class="font-bold text-slate-800 text-xs sm:text-sm line-clamp-2 leading-snug min-h-[2.3rem]">${p.name}</h3>
+                        <p class="text-[10px] text-slate-400 font-mono mt-0.5">#${p.barcode}</p>
+                    </div>
+                    <div class="w-full mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
+                        <span class="font-black text-teal-700 text-sm tabular-nums">${fmtIQD(p.price)}</span>
+                        <span class="text-[10px] text-slate-400 truncate max-w-[70px]">${p.category}</span>
+                    </div>
+                </button>`;
+            }).join('');
+        }
+
+        function addToCart(productId, forceExpired = false) {
+            const p = products.find(x => x.id === productId);
+            if (!p) return;
+            if (p.stock <= 0) {
+                beep('err');
+                toast('ئەم کاڵایە لە کۆگا نەماوە!', 'error');
+                return;
+            }
+            const exp = getExpiryStatus(p.expiryDate);
+            if (exp.tier === 'expired' && !forceExpired) {
+                beep('err');
+                openConfirm(
+                    'ئاگاداری! ئەم کاڵایە بەسەرچووە',
+                    `کاڵای "${p.name}" بەرواری ئێکسپایەرەکەی بەسەرچووە (${p.expiryDate}). ئایا هەر دڵنیایت دەتەوێت بیخەیتە سەبەتەوە؟`,
+                    () => addToCart(productId, true)
+                );
+                return;
+            }
+
+            const existing = cart.find(i => i.productId === productId);
+            if (existing) {
+                if (existing.qty >= p.stock) {
+                    beep('err');
+                    toast(`ناتوانیت زیاتر لە عەدەدی ماوە (${p.stock}) زیاد بکەیت`, 'warning');
+                    return;
+                }
+                existing.qty += 1;
+            } else {
+                cart.push({ productId: p.id, name: p.name, costPrice: p.cost, sellPrice: p.price, qty: 1 });
+            }
+            beep('ok');
+            renderCart();
+        }
+
+        function changeCartQty(productId, delta) {
+            const item = cart.find(i => i.productId === productId);
+            const prod = products.find(p => p.id === productId);
+            if (!item || !prod) return;
+            const next = item.qty + delta;
+            if (next <= 0) {
+                cart = cart.filter(i => i.productId !== productId);
+            } else if (next > prod.stock) {
+                beep('err');
+                toast(`تەنها ${prod.stock} دانە لە کۆگا هەیە`, 'warning');
+                return;
+            } else {
+                item.qty = next;
+            }
+            renderCart();
+        }
+
+        function clearCart() {
+            if (!cart.length) return;
+            cart = [];
+            document.getElementById('cart-discount').value = 0;
+            document.getElementById('cart-cash-paid').value = '';
+            renderCart();
+        }
+
+        function toggleCartProfit() {
+            showCartProfit = !showCartProfit;
+            renderCart();
+        }
+
+        function getCartCalc() {
+            const subtotal = cart.reduce((s, i) => s + i.sellPrice * i.qty, 0);
+            const totalCost = cart.reduce((s, i) => s + i.costPrice * i.qty, 0);
+            const discount = Math.min(subtotal, Math.max(0, Number(document.getElementById('cart-discount').value) || 0));
+            const total = Math.max(0, subtotal - discount);
+            const netProfit = total - totalCost;
+            const itemCount = cart.reduce((s, i) => s + i.qty, 0);
+            return { subtotal, totalCost, discount, total, netProfit, itemCount };
+        }
+
+        function renderCart() {
+            const calc = getCartCalc();
+            document.getElementById('cart-badge-count').textContent = calc.itemCount;
+            document.getElementById('cart-subtotal').textContent = fmtIQD(calc.subtotal);
+            document.getElementById('cart-total').textContent = fmtIQD(calc.total);
+            document.getElementById('btn-toggle-profit').textContent = showCartProfit ? `خێر: ${fmtIQD(calc.netProfit)}` : 'خێر: شاراوە';
+
+            const listEl = document.getElementById('cart-items');
+            const emptyEl = document.getElementById('cart-empty');
+            const b1 = document.getElementById('btn-checkout-print');
+            const b2 = document.getElementById('btn-checkout-noprint');
+
+            if (!cart.length) {
+                listEl.classList.add('hidden');
+                emptyEl.classList.remove('hidden');
+                b1.disabled = true; b2.disabled = true;
+                updateChangeUI();
+                return;
+            }
+            listEl.classList.remove('hidden');
+            emptyEl.classList.add('hidden');
+            b1.disabled = false; b2.disabled = false;
+
+            listEl.innerHTML = cart.map(i => `
+                <div class="pt-2 first:pt-0 flex items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                        <p class="font-bold text-slate-800 text-xs sm:text-sm truncate">${i.name}</p>
+                        <p class="text-[11px] text-slate-400 tabular-nums">${fmtIQD(i.sellPrice)}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <div class="flex items-center bg-slate-100 rounded-lg border border-slate-200">
+                            <button onclick="changeCartQty('${i.productId}', -1)" class="w-6 h-6 font-extrabold text-slate-700 hover:bg-slate-200 rounded-r-lg">−</button>
+                            <span class="w-7 text-center text-xs font-extrabold tabular-nums">${i.qty}</span>
+                            <button onclick="changeCartQty('${i.productId}', 1)" class="w-6 h-6 font-extrabold text-slate-700 hover:bg-slate-200 rounded-l-lg">+</button>
+                        </div>
+                        <span class="w-20 text-left font-extrabold text-teal-700 text-xs tabular-nums">${fmtIQD(i.sellPrice * i.qty)}</span>
+                    </div>
+                </div>
+            `).join('');
+            updateChangeUI();
+        }
+
+        function setQuickCash(val) {
+            const calc = getCartCalc();
+            document.getElementById('cart-cash-paid').value = val === 'exact' ? calc.total : val;
+            updateChangeUI();
+        }
+
+        function updateChangeUI() {
+            const calc = getCartCalc();
+            const paid = Number(document.getElementById('cart-cash-paid').value) || 0;
+            const chg = paid - calc.total;
+            const el = document.getElementById('cart-change');
+            if (!paid) {
+                el.textContent = '0 د.ع';
+                el.className = 'text-xs font-extrabold text-slate-400 tabular-nums';
+            } else if (chg < 0) {
+                el.textContent = 'کەمە: ' + fmtIQD(Math.abs(chg));
+                el.className = 'text-xs font-extrabold text-rose-600 tabular-nums';
+            } else {
+                el.textContent = fmtIQD(chg);
+                el.className = 'text-xs font-extrabold text-emerald-600 tabular-nums';
+            }
+        }
+
+        function checkout(shouldPrint) {
+            if (!cart.length) return;
+            const calc = getCartCalc();
+            const paidInput = Number(document.getElementById('cart-cash-paid').value) || 0;
+            const cashPaid = paidInput > 0 ? paidInput : calc.total;
+            if (paidInput > 0 && paidInput < calc.total) {
+                beep('err');
+                toast('بڕی پارەی وەرگیراو کەمترە لە کۆی گشتی!', 'error');
+                return;
+            }
+
+            // Deduct stock
+            cart.forEach(item => {
+                const p = products.find(x => x.id === item.productId);
+                if (p) p.stock = Math.max(0, p.stock - item.qty);
+            });
+            saveProducts();
+
+            const invoice = {
+                id: 'inv_' + Date.now(),
+                invoiceNo: nextInvoiceNo++,
+                date: new Date().toISOString(),
+                items: cart.map(i => ({ ...i })), // snapshots costPrice & sellPrice
+                subtotal: calc.subtotal,
+                discount: calc.discount,
+                total: calc.total,
+                totalCost: calc.totalCost,
+                netProfit: calc.netProfit,
+                cashPaid,
+                change: Math.max(0, cashPaid - calc.total)
+            };
+            invoices.unshift(invoice);
+            saveInvoices();
+
+            cart = [];
+            document.getElementById('cart-discount').value = 0;
+            document.getElementById('cart-cash-paid').value = '';
+            renderPosProducts();
+            renderCart();
+            refreshAlertsBadge();
+            beep('sale');
+            toast(`پسوڵەی #${invoice.invoiceNo} بە سەرکەوتوویی تۆمارکرا`, 'success');
+
+            if (shouldPrint) openReceiptModal(invoice);
+        }
+
+        // ==================== INVENTORY VIEW ====================
+        function renderInventoryTable() {
+            const q = (document.getElementById('inv-search').value || '').trim().toLowerCase();
+            const filter = document.getElementById('inv-filter').value;
+
+            const list = products.filter(p => {
+                const qOk = !q || p.name.toLowerCase().includes(q) || p.barcode.toLowerCase().includes(q);
+                if (!qOk) return false;
+                const minS = p.minStock ?? settings.defaultMinStock;
+                const exp = getExpiryStatus(p.expiryDate);
+                if (filter === 'low') return p.stock > 0 && p.stock <= minS;
+                if (filter === 'out') return p.stock <= 0;
+                if (filter === 'expiring') return ['week', 'month', 'two_months'].includes(exp.tier);
+                if (filter === 'expired') return exp.tier === 'expired';
+                return true;
+            });
+
+            const tbody = document.getElementById('inv-table-body');
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="9" class="text-center py-10 text-slate-400 font-bold">هیچ کاڵایەک نەدۆزرایەوە</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(p => {
+                const unitProfit = p.price - p.cost;
+                const minS = p.minStock ?? settings.defaultMinStock;
+          
+                const stockClass = p.stock <= 0 ? 'bg-rose-100 text-rose-700' : p.stock <= minS ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700';
+                const exp = getExpiryStatus(p.expiryDate);
+
+                return `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-3 py-2.5">
+                        <p class="font-bold text-slate-800">${p.name}</p>
+                        <span class="text-[10px] text-slate-400">${p.category}</span>
+                    </td>
+                    <td class="px-3 py-2.5 font-mono text-xs text-slate-500">${p.barcode}</td>
+                    <td class="px-3 py-2.5 tabular-nums text-slate-600">${fmtIQD(p.cost)}</td>
+                    <td class="px-3 py-2.5 tabular-nums font-extrabold text-teal-700">${fmtIQD(p.price)}</td>
+                    <td class="px-3 py-2.5 tabular-nums font-bold ${unitProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtIQD(unitProfit)}</td>
+                    <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-extrabold tabular-nums ${stockClass}">${p.stock}</span></td>
+                    <td class="px-3 py-2.5 text-xs font-bold text-slate-500 tabular-nums">≤ ${minS} دانە</td>
+                    <td class="px-3 py-2.5">
+                        <div class="text-[11px] font-mono text-slate-600">${p.expiryDate || '—'}</div>
+                        <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold ${exp.badgeClass}">${exp.label}</span>
+                    </td>
+                    <td class="px-3 py-2.5">
+                        <div class="flex items-center justify-center gap-1">
+                            <button onclick="openRestockModal('${p.id}')" class="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-[11px] font-bold">+ عەدەد</button>
+                            <button onclick="openProductModal('${p.id}')" class="px-2 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-[11px] font-bold">دەستکاری</button>
+                            <button onclick="deleteProduct('${p.id}')" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-[11px] font-bold">سڕینەوە</button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function openProductModal(id = null) {
+            const m = document.getElementById('modal-product');
+            if (id) {
+                const p = products.find(x => x.id === id);
+                if (!p) return;
+                document.getElementById('mp-title').textContent = 'دەستکاریکردنی کاڵا';
+                document.getElementById('mp-id').value = p.id;
+                document.getElementById('mp-name').value = p.name;
+                document.getElementById('mp-barcode').value = p.barcode;
+                document.getElementById('mp-category').value = p.category || 'گشتی';
+                document.getElementById('mp-cost').value = p.cost;
+                document.getElementById('mp-price').value = p.price;
+                document.getElementById('mp-stock').value = p.stock;
+                document.getElementById('mp-min-stock').value = p.minStock ?? settings.defaultMinStock;
+                document.getElementById('mp-expiry').value = p.expiryDate || '';
+            } else {
+                document.getElementById('mp-title').textContent = 'زیادکردنی کاڵای نوێ';
+                document.getElementById('mp-id').value = '';
+                document.getElementById('mp-name').value = '';
+                document.getElementById('mp-barcode').value = '';
+                document.getElementById('mp-category').value = 'خۆراک';
+                document.getElementById('mp-cost').value = '';
+                document.getElementById('mp-price').value = '';
+                document.getElementById('mp-stock').value = '';
+                document.getElementById('mp-min-stock').value = settings.defaultMinStock || 5;
+                document.getElementById('mp-expiry').value = '';
+            }
+            updateModalProfitPreview();
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+
+        function closeProductModal() {
+            const m = document.getElementById('modal-product');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+
+        function preventEnterSubmit(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                beep('ok');
+            }
+        }
+
+        function genBarcode() {
+            document.getElementById('mp-barcode').value = String(Math.floor(100000 + Math.random() * 900000));
+        }
+
+        function updateModalProfitPreview() {
+            const cost = Number(document.getElementById('mp-cost').value) || 0;
+            const price = Number(document.getElementById('mp-price').value) || 0;
+            const diff = price - cost;
+            const pct = cost > 0 ? Math.round((diff / cost) * 100) : 0;
+            document.getElementById('mp-profit-preview').textContent = `${fmtIQD(diff)} (${pct}%)`;
+        }
+
+        function saveProduct(e) {
+            e.preventDefault();
+            const id = document.getElementById('mp-id').value;
+            const name = document.getElementById('mp-name').value.trim();
+            const barcode = document.getElementById('mp-barcode').value.trim();
+            const category = document.getElementById('mp-category').value.trim() || 'گشتی';
+            const cost = Number(document.getElementById('mp-cost').value) || 0;
+            const price = Number(document.getElementById('mp-price').value) || 0;
+            const stock = Number(document.getElementById('mp-stock').value) || 0;
+            const minStock = Number(document.getElementById('mp-min-stock').value) || 0;
+            const expiryDate = document.getElementById('mp-expiry').value;
+
+            if (products.some(p => p.barcode === barcode && p.id !== id)) {
+                toast('ئەم بارکۆدە پێشتر بۆ کاڵایەکی تر بەکارهاتووە!', 'error');
+                return;
+            }
+
+            if (id) {
+                const idx = products.findIndex(p => p.id === id);
+                if (idx !== -1) products[idx] = { ...products[idx], name, barcode, category, cost, price, stock, minStock, expiryDate };
+                toast('کاڵاکە نوێکرایەوە', 'success');
+            } else {
+                products.unshift({ id: 'p_' + Date.now(), name, barcode, category, cost, price, stock, minStock, expiryDate });
+                toast('کاڵای نوێ زیادکرا', 'success');
+            }
+            saveProducts();
+            closeProductModal();
+            refreshAlertsBadge();
+            if (activeTab === 'inventory') renderInventoryTable();
+            if (activeTab === 'alerts') renderAlertsCenter();
+            if (activeTab === 'pos') { renderPosCategories(); renderPosProducts(); }
+        }
+
+        function deleteProduct(id) {
+            const p = products.find(x => x.id === id);
+            if (!p) return;
+            openConfirm('سڕینەوەی کاڵا', `دڵنیایت لە سڕینەوەی "${p.name}"؟`, () => {
+                products = products.filter(x => x.id !== id);
+                saveProducts();
+                refreshAlertsBadge();
+                renderInventoryTable();
+                toast('کاڵاکە سڕایەوە', 'info');
+            });
+        }
+
+        function openRestockModal(id) {
+            const p = products.find(x => x.id === id);
+            if (!p) return;
+            restockTargetId = id;
+            document.getElementById('rs-name').textContent = `${p.name} (عەدەدی ئێستا: ${p.stock})`;
+            document.getElementById('rs-qty').value = 10;
+            const m = document.getElementById('modal-restock');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closeRestockModal() {
+            const m = document.getElementById('modal-restock');
+            m.classList.add('hidden'); m.classList.remove('flex');
+            restockTargetId = null;
+        }
+        function confirmRestock() {
+            const p = products.find(x => x.id === restockTargetId);
+            const add = Math.max(1, Number(document.getElementById('rs-qty').value) || 0);
+            if (p) {
+                p.stock += add;
+                saveProducts();
+                refreshAlertsBadge();
+                if (activeTab === 'inventory') renderInventoryTable();
+                if (activeTab === 'alerts') renderAlertsCenter();
+                if (activeTab === 'pos') renderPosProducts();
+                toast(`${add} دانە زیادکرا بۆ "${p.name}"`, 'success');
+            }
+            closeRestockModal();
+        }
+
+        // ==================== ALERTS SYSTEM ====================
+        function computeAlerts() {
+            const lowStock = [];
+            const expired = [];
+            const week = [];
+            const month = [];
+            const twoMonths = [];
+
+            products.forEach(p => {
+                const minS = p.minStock ?? settings.defaultMinStock;
+                if (p.stock <= minS) lowStock.push(p);
+
+                const exp = getExpiryStatus(p.expiryDate);
+                if (exp.tier === 'expired') expired.push({ product: p, exp });
+                else if (exp.tier === 'week') week.push({ product: p, exp });
+                else if (exp.tier === 'month') month.push({ product: p, exp });
+                else if (exp.tier === 'two_months') twoMonths.push({ product: p, exp });
+            });
+
+            const total = lowStock.length + expired.length + week.length + month.length + twoMonths.length;
+            return { lowStock, expired, week, month, twoMonths, total };
+        }
+
+        function refreshAlertsBadge() {
+            const a = computeAlerts();
+            const hBadge = document.getElementById('header-alert-badge');
+            const tBadge = document.getElementById('tab-alert-count');
+            if (a.total > 0) {
+                hBadge.textContent = a.total; hBadge.classList.remove('hidden');
+                tBadge.textContent = a.total; tBadge.classList.remove('hidden');
+            } else {
+                hBadge.classList.add('hidden');
+                tBadge.classList.add('hidden');
+            }
+
+            // POS critical banner
+            const banner = document.getElementById('pos-alert-banner');
+            const criticalCount = a.expired.length + a.week.length + a.lowStock.length;
+            if (criticalCount > 0 && !bannerDismissed) {
+                document.getElementById('pos-alert-banner-text').textContent =
+                    `ئاگاداری گرنگ: ${a.lowStock.length} کاڵا کەمبووەتەوە، ${a.expired.length} کاڵا بەسەرچووە، و ${a.week.length} کاڵا لە هەفتەیەکدا بەسەردەچێت!`;
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function dismissPosBanner() {
+            bannerDismissed = true;
+            document.getElementById('pos-alert-banner').classList.add('hidden');
+        }
+
+        function setAlertFilter(f) {
+            alertFilter = f;
+            document.querySelectorAll('.af-btn').forEach(b => {
+                b.className = 'af-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-300 text-slate-700';
+            });
+            const active = document.getElementById('af-' + f);
+            if (active) active.className = 'af-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-white';
+            renderAlertsCenter();
+        }
+
+        function renderAlertsCenter() {
+            const a = computeAlerts();
+            document.getElementById('cnt-low-stock').textContent = a.lowStock.length;
+            document.getElementById('cnt-expired').textContent = a.expired.length;
+            document.getElementById('cnt-week').textContent = a.week.length;
+            document.getElementById('cnt-month').textContent = a.month.length;
+            document.getElementById('cnt-two-months').textContent = a.twoMonths.length;
+
+            const cards = [];
+
+            if (alertFilter === 'all' || alertFilter === 'low_stock') {
+                a.lowStock.forEach(p => {
+                    const out = p.stock <= 0;
+                    cards.push(`
+                    <div class="bg-white rounded-2xl border-r-4 ${out ? 'border-rose-600' : 'border-amber-500'} border border-slate-200 p-4 shadow-sm flex items-center justify-between gap-3">
+                        <div>
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${out ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${out ? 'تەواوبووە (٠ دانە)' : 'بەرەو کەمبوون دەڕوات'}</span>
+                            <h4 class="font-extrabold text-slate-800 text-sm mt-1">${p.name}</h4>
+                            <p class="text-xs text-slate-500 mt-0.5">عەدەدی ماوە: <strong class="text-slate-800">${p.stock}</strong> | سنووری ئاگاداری: <strong>${p.minStock ?? settings.defaultMinStock}</strong></p>
+                        </div>
+                        <div class="flex flex-col gap-1.5 shrink-0">
+                            <button onclick="openRestockModal('${p.id}')" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold">+ زیادکردن</button>
+                            <button onclick="openProductModal('${p.id}')" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-[11px] font-bold">دەستکاری سنوور</button>
+                        </div>
+                    </div>`);
+                });
+            }
+
+            const expGroups = [
+                { key: 'expired', list: a.expired, border: 'border-rose-600', title: 'بەسەرچووە (ئێکسپایەر)' },
+                { key: 'week', list: a.week, border: 'border-orange-500', title: 'پێش ١ هەفتە' },
+                { key: 'month', list: a.month, border: 'border-amber-500', title: 'پێش ١ مانگ' },
+                { key: 'two_months', list: a.twoMonths, border: 'border-yellow-400', title: 'پێش ٢ مانگ' }
+            ];
+
+            expGroups.forEach(g => {
+                if (alertFilter === 'all' || alertFilter === g.key) {
+                    g.list.forEach(({ product: p, exp }) => {
+                        cards.push(`
+                        <div class="bg-white rounded-2xl border-r-4 ${g.border} border border-slate-200 p-4 shadow-sm flex items-center justify-between gap-3">
+                            <div>
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${exp.badgeClass}">${g.title}</span>
+                                <h4 class="font-extrabold text-slate-800 text-sm mt-1">${p.name}</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">بەروار: <strong class="font-mono">${p.expiryDate}</strong> — ${exp.label}</p>
+                            </div>
+                            <button onclick="openProductModal('${p.id}')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold shrink-0">نوێکردنەوە</button>
+                        </div>`);
+                    });
+                }
+            });
+
+            const container = document.getElementById('alerts-list');
+            container.innerHTML = cards.length ? cards.join('') : `<div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400 font-bold">هیچ ئاگادارییەک لەم بەشەدا نییە!</div>`;
+        }
+
+        // ==================== REPORTS & PROFIT ====================
+        function onReportRangeChange() {
+            const val = document.getElementById('rep-range').value;
+            const custom = document.getElementById('rep-custom-date');
+            custom.classList.toggle('hidden', val !== 'custom');
+            if (val === 'custom' && !custom.value) custom.value = new Date().toISOString().slice(0, 10);
+            renderReports();
+        }
+
+        function getFilteredInvoices() {
+            const range = document.getElementById('rep-range').value;
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const now = new Date();
+            return invoices.filter(inv => {
+                const dStr = inv.date.slice(0, 10);
+                if (range === 'today') return dStr === todayStr;
+                if (range === '7days') return (now - new Date(inv.date)) <= 7 * 86400000;
+                if (range === 'month') return dStr.slice(0, 7) === todayStr.slice(0, 7);
+                if (range === 'custom') return dStr === document.getElementById('rep-custom-date').value;
+                return true;
+            });
+        }
+
+        function renderReports() {
+            const list = getFilteredInvoices();
+            const totalSales = list.reduce((s, i) => s + i.total, 0);
+            const totalCost = list.reduce((s, i) => s + i.totalCost, 0);
+            const totalProfit = list.reduce((s, i) => s + i.netProfit, 0);
+            const margin = totalSales > 0 ? Math.round((totalProfit / totalSales) * 100) : 0;
+
+            document.getElementById('kpi-sales').textContent = fmtIQD(totalSales);
+            document.getElementById('kpi-cost').textContent = fmtIQD(totalCost);
+            document.getElementById('kpi-profit').textContent = fmtIQD(totalProfit);
+            document.getElementById('kpi-count-margin').textContent = `${list.length} (${margin}%)`;
+
+            // Top Products
+            const prodMap = {};
+            list.forEach(inv => {
+                inv.items.forEach(it => {
+                    if (!prodMap[it.name]) prodMap[it.name] = { name: it.name, qty: 0, rev: 0, cost: 0, profit: 0 };
+                    prodMap[it.name].qty += it.qty;
+                    prodMap[it.name].rev += it.sellPrice * it.qty;
+                    prodMap[it.name].cost += it.costPrice * it.qty;
+                    prodMap[it.name].profit += (it.sellPrice - it.costPrice) * it.qty;
+                });
+            });
+            const topArr = Object.values(prodMap).sort((a, b) => b.profit - a.profit);
+            document.getElementById('rep-top-products').innerHTML = topArr.length
+                ? topArr.map(x => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-2.5 font-bold text-slate-800">${x.name}</td>
+                        <td class="px-4 py-2.5 font-bold tabular-nums">${x.qty}</td>
+                        <td class="px-4 py-2.5 font-bold text-teal-700 tabular-nums">${fmtIQD(x.rev)}</td>
+                        <td class="px-4 py-2.5 text-slate-600 tabular-nums">${fmtIQD(x.cost)}</td>
+                        <td class="px-4 py-2.5 font-extrabold text-emerald-600 tabular-nums">${fmtIQD(x.profit)}</td>
+                    </tr>`).join('')
+                : `<tr><td colspan="5" class="text-center py-6 text-slate-400">هیچ فرۆشتنێک لەم ماوەیەدا نییە</td></tr>`;
+
+            // Invoices Table
+            document.getElementById('rep-invoices-body').innerHTML = list.length
+                ? list.map(inv => {
+                    const d = new Date(inv.date);
+                    const dt = d.toLocaleDateString('en-GB') + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+                    const cnt = inv.items.reduce((s, i) => s + i.qty, 0);
+                    return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-2.5 font-extrabold tabular-nums">#${inv.invoiceNo}</td>
+                        <td class="px-4 py-2.5 text-xs text-slate-500 tabular-nums">${dt}</td>
+                        <td class="px-4 py-2.5 font-bold tabular-nums">${cnt}</td>
+                        <td class="px-4 py-2.5 font-extrabold text-teal-700 tabular-nums">${fmtIQD(inv.total)}</td>
+                        <td class="px-4 py-2.5 text-slate-600 tabular-nums">${fmtIQD(inv.totalCost)}</td>
+                        <td class="px-4 py-2.5 font-extrabold text-emerald-600 tabular-nums">${fmtIQD(inv.netProfit)}</td>
+                        <td class="px-4 py-2.5 text-center">
+                            <div class="flex items-center justify-center gap-1.5">
+                                <button onclick="reprintInvoice('${inv.id}')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold">پسوڵە / چاپ</button>
+                                <button onclick="refundInvoice('${inv.id}')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-xs font-bold">هەڵوەشاندنەوە</button>
+                            </div>
+                        </td>
+                    </tr>`;
+                }).join('')
+                : `<tr><td colspan="7" class="text-center py-6 text-slate-400">هیچ پسوڵەیەک نییە</td></tr>`;
+        }
+
+        function reprintInvoice(id) {
+            const inv = invoices.find(x => x.id === id);
+            if (inv) openReceiptModal(inv);
+        }
+
+        function refundInvoice(id) {
+            const inv = invoices.find(x => x.id === id);
+            if (!inv) return;
+            openConfirm('هەڵوەشاندنەوەی پسوڵە', `دڵنیایت لە هەڵوەشاندنەوەی پسوڵەی #${inv.invoiceNo}؟ عەدەدی کاڵاکان دەگەڕێندرێنەوە بۆ کۆگا.`, () => {
+                inv.items.forEach(it => {
+                    const p = products.find(x => x.id === it.productId);
+                    if (p) p.stock += it.qty;
+                });
+                saveProducts();
+                invoices = invoices.filter(x => x.id !== id);
+                saveInvoices();
+                refreshAlertsBadge();
+                renderReports();
+                toast('پسوڵەکە هەڵوەشێندرایەوە و عەدەدەکان گەڕانەوە کۆگا', 'info');
+            });
+        }
+
+        // ==================== RECEIPT & HELP MODALS ====================
+        function openReceiptModal(inv) {
+            document.getElementById('rec-shop').textContent = settings.shopName;
+            document.getElementById('rec-addr').textContent = settings.address || '';
+            document.getElementById('rec-phone').textContent = settings.phone || '';
+            document.getElementById('rec-no').textContent = '#' + inv.invoiceNo;
+            const d = new Date(inv.date);
+            document.getElementById('rec-date').textContent = d.toLocaleDateString('en-GB') + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('rec-items').innerHTML = inv.items.map(i => `
+                <tr>
+                    <td class="py-1 font-bold">${i.name}</td>
+                    <td class="py-1 text-center tabular-nums">${i.qty} × ${Math.round(i.sellPrice).toLocaleString()}</td>
+                    <td class="py-1 text-left font-bold tabular-nums">${Math.round(i.qty * i.sellPrice).toLocaleString()}</td>
+                </tr>`).join('');
+            document.getElementById('rec-sub').textContent = fmtIQD(inv.subtotal);
+            document.getElementById('rec-disc').textContent = inv.discount ? '-' + fmtIQD(inv.discount) : '0 د.ع';
+            document.getElementById('rec-tot').textContent = fmtIQD(inv.total);
+            document.getElementById('rec-paid').textContent = fmtIQD(inv.cashPaid);
+            document.getElementById('rec-chg').textContent = fmtIQD(inv.change);
+            document.getElementById('rec-foot').textContent = settings.footer || '';
+            const m = document.getElementById('modal-receipt');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closeReceiptModal() {
+            const m = document.getElementById('modal-receipt');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+
+        function openScannerHelpModal() {
+            const m = document.getElementById('modal-scanner-help');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closeScannerHelpModal() {
+            const m = document.getElementById('modal-scanner-help');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+
+        // ==================== SETTINGS & BACKUP ====================
+        function saveSettings(e) {
+            e.preventDefault();
+            settings.shopName = document.getElementById('set-name').value.trim() || 'مارکێتی کاشابە';
+            settings.phone = document.getElementById('set-phone').value.trim();
+            settings.address = document.getElementById('set-address').value.trim();
+            settings.footer = document.getElementById('set-footer').value.trim();
+            settings.defaultMinStock = Math.max(1, Number(document.getElementById('set-default-min').value) || 5);
+            saveSettingsStorage();
+            applySettingsUI();
+            toast('ڕێکخستنەکان پاشەکەوتکران', 'success');
+        }
+
+        function exportBackup() {
+            const data = { version: 1, exportedAt: new Date().toISOString(), settings, products, invoices, nextInvoiceNo };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `kashaba_backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            toast('کۆپی پاشەکەوت (JSON) داگیرا', 'success');
+        }
+
+        function importBackup(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const r = new FileReader();
+            r.onload = (ev) => {
+                try {
+                    const d = JSON.parse(ev.target.result);
+                    if (Array.isArray(d.products)) products = d.products;
+                    if (Array.isArray(d.invoices)) invoices = d.invoices;
+                    if (d.settings) settings = { ...DEFAULT_SETTINGS, ...d.settings };
+                    if (d.nextInvoiceNo) nextInvoiceNo = d.nextInvoiceNo;
+                    saveProducts(); saveInvoices(); saveSettingsStorage();
+                    applySettingsUI(); refreshAlertsBadge();
+                    toast('داتاکان بە سەرکەوتوویی گەڕێندرانەوە', 'success');
+                } catch (err) {
+                    toast('فایلەکە هەڵەیە یان تێکچووە!', 'error');
+                }
+            };
+            r.readAsText(file);
+            e.target.value = '';
+        }
+
+        function confirmResetAll() {
+            openConfirm('سڕینەوەی هەموو داتاکان', 'دڵنیایت لە سڕینەوەی هەموو کاڵا و پسوڵەکان و گەڕانەوە بۆ داتای نموونەیی سەرەتایی؟', () => {
+                products = getSeedProducts();
+                invoices = getSeedInvoices();
+                settings = { ...DEFAULT_SETTINGS };
+                nextInvoiceNo = 1003;
+                cart = [];
+                saveProducts(); saveInvoices(); saveSettingsStorage();
+                applySettingsUI(); refreshAlertsBadge(); switchTab('pos');
+                toast('هەموو داتاکان گەڕێندرانەوە بۆ دۆخی سەرەتایی', 'info');
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
